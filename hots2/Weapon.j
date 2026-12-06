@@ -19,11 +19,17 @@ library Weapon initializer init
 		public integer KeyTwoHanded = StringHash("twohanded")
 		public integer KeyTag = StringHash("tag")
 		public integer KeyCount = StringHash("count")
+		public integer KeyOrderStr = StringHash("orderstr")
+		public integer KeyTargetType = StringHash("targettype")
 
 		// Weapon type IDs (used for playing weapon sounds)
 		public integer METAL_HEAVY_BASH = 8
 		public integer WOOD_HEAVY_BASH = 16
 		public integer METAL_MEDIUM_CHOP = 2
+
+		public integer TARGET_TYPE_INSTANT = 0
+		public integer TARGET_TYPE_UNIT = 1
+		public integer TARGET_TYPE_POINT = 2
 
 		// Dual wield passive ability ID
 		integer ABILITY_DUAL_WIELD = 'A018'
@@ -77,6 +83,11 @@ library Weapon initializer init
 		return count
 	endfunction
 
+	public function SetSpellCastData takes integer spellId, string orderString, integer targetType returns nothing
+		call SaveStr(Hash, spellId, KeyOrderStr, orderString)
+		call SaveInteger(Hash, spellId, KeyTargetType, targetType)
+	endfunction
+
 	private function init takes nothing returns nothing
 		// Args: id, damage, diceSides, rangeLevel, intervalRatio, weaponTypeId, attachmentId, spellId, name (crook postfix)
 		call InitWeapon(ITEM_STICK, 1, 0, 2, 1.00, WOOD_HEAVY_BASH, 'A00A', 'A00C', "z Patykiem", false)
@@ -95,6 +106,24 @@ library Weapon initializer init
 		
 		call InitWeapon(ITEM_WOODEN_AXE, 6, 0, 2, 1.15, METAL_MEDIUM_CHOP, 'A00X', 'A00W', "z Siekierką", false)
 		call InitWeaponDual(ITEM_WOODEN_AXE, 'A015', 'A016')
+
+		// Weapon spell order strings
+		call SetSpellCastData('A00C', "thunderclap", TARGET_TYPE_INSTANT)
+		call SetSpellCastData('A010', "stomp", TARGET_TYPE_INSTANT)
+		call SetSpellCastData('A00P', "carrionswarm", TARGET_TYPE_POINT)
+		call SetSpellCastData('A013', "stomp", TARGET_TYPE_POINT)
+		call SetSpellCastData('A00O', "carrionswarm", TARGET_TYPE_POINT)
+		call SetSpellCastData('A00N', "defend", TARGET_TYPE_INSTANT)
+		call SetSpellCastData('A00W', "thunderclap", TARGET_TYPE_INSTANT)
+		call SetSpellCastData('A016', "stomp", TARGET_TYPE_INSTANT)
+	endfunction
+
+	public function GetSpellOrderString takes integer spellId returns string
+		return LoadStr(Hash, spellId, KeyOrderStr)
+	endfunction
+
+	public function GetSpellTargetType takes integer spellId returns integer
+		return LoadInteger(Hash, spellId, KeyTargetType)
 	endfunction
 
 	function GetUnitDualProficiency takes unit u returns integer
@@ -119,6 +148,20 @@ library Weapon initializer init
 			set handIndex = GetUnitHandIndex(u)
 		endif
  		return LoadItemHandle(Hash, GetHandleId(u), StringHash("weapon" + I2S(handIndex)))
+	endfunction
+
+	// Used mainly for Gamepad.j
+	public function GetUnitSpellId takes unit u, integer handIndex returns integer
+		local item weapon = GetUnitWeapon(u, handIndex)
+		local integer weaponId
+		local integer keySpell = StringHash("spell" + I2S(handIndex))
+		local integer spellId
+		if weapon != null then
+			set weaponId = GetItemTypeId(weapon)
+			set spellId = LoadInteger(Hash, weaponId, keySpell)
+		endif
+		set weapon = null
+		return 0
 	endfunction
 
 	// Updates unit stats when switching weapons / hands
