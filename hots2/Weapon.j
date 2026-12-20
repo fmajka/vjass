@@ -155,13 +155,13 @@ library Weapon initializer init
 		local item weapon = GetUnitWeapon(u, handIndex)
 		local integer weaponId
 		local integer keySpell = StringHash("spell" + I2S(handIndex))
-		local integer spellId
+		local integer spellId = 0
 		if weapon != null then
 			set weaponId = GetItemTypeId(weapon)
 			set spellId = LoadInteger(Hash, weaponId, keySpell)
 		endif
 		set weapon = null
-		return 0
+		return spellId
 	endfunction
 
 	// Updates unit stats when switching weapons / hands
@@ -172,10 +172,10 @@ library Weapon initializer init
 		local integer weaponId = GetItemTypeId(prevWeapon)
 		local integer count
 		// Weapon stats
-		local integer damage = BlzGetUnitBaseDamage(u, 1)
-		local integer diceSides = BlzGetUnitDiceSides(u, 1)
+		local integer damage = BlzGetUnitBaseDamage(u, 0)
+		local integer diceSides = BlzGetUnitDiceSides(u, 0)
 		local integer range = GetPlayerTechCount(p, TECH_ATTACK_RANGE, true)
-		local real interval = BlzGetUnitAttackCooldown(u, 1)
+		local real interval = BlzGetUnitAttackCooldown(u, 0)
 		// Unequip currently held weapon
 		if prevWeapon != null then
 			set damage = damage - LoadInteger(Hash, weaponId, KeyDamage)
@@ -210,12 +210,12 @@ library Weapon initializer init
 			endif
 		endif
 		// Set stats
+		call BlzSetUnitBaseDamage(u, damage, 0)
 		call BlzSetUnitBaseDamage(u, damage, 1)
-		call BlzSetUnitBaseDamage(u, damage, 2)
+		call BlzSetUnitDiceSides(u, diceSides, 0)
 		call BlzSetUnitDiceSides(u, diceSides, 1)
-		call BlzSetUnitDiceSides(u, diceSides, 2)
+		call BlzSetUnitAttackCooldown(u, interval, 0)
 		call BlzSetUnitAttackCooldown(u, interval, 1)
-		call BlzSetUnitAttackCooldown(u, interval, 2)
 		if isHero then
 			call SetPlayerTechResearched(p, TECH_ATTACK_RANGE, range)
 		endif

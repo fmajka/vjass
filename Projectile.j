@@ -72,7 +72,8 @@ library Projectile requires Combat
 		set arrDistance[i] = DISTANCE[projType]
 		set arrFx[i] = AddSpecialEffect(PATH[projType], x, y)
 		//call BlzSetSpecialEffectPosition(arrFx[i], x, y, Z[projType])
-		call BlzSetSpecialEffectRoll(arrFx[i], rad + bj_PI)
+		// call BlzSetSpecialEffectRoll(arrFx[i], rad + bj_PI)
+		call BlzSetSpecialEffectOrientation(arrFx[i], rad + bj_PI, 0, 0)
 		set arrSource[i] = source
 		set arrHitGroup[i] = CreateGroup()
 		set arrDone[i] = false
