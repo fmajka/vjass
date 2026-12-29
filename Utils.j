@@ -3,6 +3,7 @@ library Utils initializer Init
 		integer array PLAYER_RED
 		integer array PLAYER_GREEN
 		integer array PLAYER_BLUE
+		string array PLAYER_COLOR_STR
 	endglobals
 
 	private function Init takes nothing returns nothing
@@ -35,6 +36,22 @@ library Utils initializer Init
 		//! runtextmacro InitColor("21", "235", "240", "255")
 		//! runtextmacro InitColor("22", "0", "120", "30")
 		//! runtextmacro InitColor("23", "164", "111", "51")
+		set PLAYER_COLOR_STR[0] = "|cffFF0202"
+		set PLAYER_COLOR_STR[1] = "|cff0041FF"
+		set PLAYER_COLOR_STR[2] = "|cff1BE5B8"
+		set PLAYER_COLOR_STR[3] = "|cff530080"
+		set PLAYER_COLOR_STR[4] = "|cffFFFC00"
+		set PLAYER_COLOR_STR[5] = "|cffFE890D"
+		set PLAYER_COLOR_STR[6] = "|cff1FBF00"
+		set PLAYER_COLOR_STR[7] = "|cffE45AAF"
+		set PLAYER_COLOR_STR[8] = "|cff949596"
+		set PLAYER_COLOR_STR[9] = "|cff7DBEF1"
+		set PLAYER_COLOR_STR[10] = "|cff0F6145"
+		set PLAYER_COLOR_STR[11] = "|cff4D2903"
+	endfunction
+
+	function GetPlayerColoredStr takes integer playerId, string str returns string
+		return PLAYER_COLOR_STR[playerId] + str + "|r"
 	endfunction
 
 	// Round real to integer

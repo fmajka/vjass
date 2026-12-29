@@ -7,6 +7,7 @@
 //! import "vjass\Knockback.j"
 //! import "vjass\Projectile.j"
 //! import "vjass\Gamepad.j"
+//! import "vjass\hots2\MapConstants.j"
 //! import "vjass\hots2\Loop.j"
 //! import "vjass\hots2\Task.j"
 //! import "vjass\hots2\HOTS.j"

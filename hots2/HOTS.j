@@ -14,6 +14,7 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		integer ABILITY_GLOW_LEFT = 'A01D'
 		integer ABILITY_GLOW_RIGHT = 'A01G'
 
+		// TODO(FM): deprecate...
 		integer ATTR_Q = 0
 		integer ATTR_W = 1
 		integer ATTR_E = 2

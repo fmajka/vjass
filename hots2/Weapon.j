@@ -1,4 +1,4 @@
-library Weapon initializer init
+library Weapon initializer init requires MapConstants
 
 	globals
 		public hashtable Hash = InitHashtable()
@@ -41,13 +41,6 @@ library Weapon initializer init
 		// Incremented when InitWeapon is called
 		public integer COUNT = 0
 		public integer array ID_ARR // <-- Stores weapon item IDs
-
-		// Weapon item IDs
-		public integer ITEM_STICK = 'I006'
-		public integer ITEM_TORCH = 'I007'
-		public integer ITEM_WOODEN_DAGGER = 'I00A'
-		public integer ITEM_WOODEN_KATANA = 'I00B'
-		public integer ITEM_WOODEN_AXE = 'I00E'
 	endglobals
 
 	// Adds a new weapon to the system
