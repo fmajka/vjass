@@ -18,9 +18,9 @@ library Task requires HOTS
 	endfunction
 
 	function CreateTask takes integer id, unit giver, integer reward, string title, string desc, string iconPath returns quest
-		local integer i = count
-		local quest lastTask = CreateQuest()
-		local integer taskHandle = GetHandleId(lastTask)
+		local integer taskHandle
+		set lastTask = CreateQuest()
+		set taskHandle = GetHandleId(lastTask)
 		call SaveInteger(hash, taskHandle, KEY_ID, id)
 		call SaveInteger(hash, taskHandle, KEY_REWARD, reward)
 		call SaveUnitHandle(hash, taskHandle, KEY_GIVER, giver)
@@ -92,12 +92,18 @@ library Task requires HOTS
 		local integer reward = LoadInteger(hash, taskHandle, KEY_REWARD)
 		local unit giver = LoadUnitHandle(hash, taskHandle, KEY_GIVER)
 		local string title = LoadStr(hash, taskHandle, KEY_TITLE)
+		local integer playerId = 0
 		call QuestSetCompleted(task, true)
-		call UnitRemoveAbility(giver, ABILITY_QUEST_ACTIVE)
-		call SetTextTagColor(CrookAddXP(crook, 5 * reward), 128, 0, 255, 255)
-		call CrookAddGold(crook, reward, true)
 		call StopSoundBJ(gg_snd_QuestCompleted, false)
-    call StartSound(gg_snd_QuestCompleted)
+		call UnitRemoveAbility(giver, ABILITY_QUEST_ACTIVE)
+		call CrookAddGold(crook, reward, true)
+		// Add XP to all players (ignore player multiplier)
+		loop
+			exitwhen playerId == udg_PlayerCount
+			call SetTextTagColor(CrookAddXP(udg_Crook[playerId + 1], 5 * reward, false), 128, 0, 255, 255)
+			set playerId = playerId + 1
+		endloop
+    	call StartSound(gg_snd_QuestCompleted)
 		call DisplayTextToForce(GetPlayersAll(), "Zadanie wykonane: |cffffcc00" + title + "|r")
 		set giver = null
 	endfunction

@@ -83,6 +83,16 @@ library Utils initializer Init
 		return UnitInventorySize(u) <= UnitInventoryCount(u)
 	endfunction
 
+	// Returns XP required to go from no XP to `level`
+	function GetLevelRequiredXP takes integer level returns integer
+        local integer minXp = 200
+        local integer maxXp = 100 + (100 * (level - 1))
+        if level <= 1 then
+            return 0
+        endif
+        return (minXp + maxXp) / 2 * (level - 1)
+    endfunction
+
 	function IsDay takes nothing returns boolean
 		local real t = GetTimeOfDay()
 		return t >= 6.00 and t < 18.00

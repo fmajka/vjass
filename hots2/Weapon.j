@@ -146,13 +146,19 @@ library Weapon initializer init requires MapConstants
 	// Used mainly for Gamepad.j
 	public function GetUnitSpellId takes unit u, integer handIndex returns integer
 		local item weapon = GetUnitWeapon(u, handIndex)
+		local item weaponInMainHand = GetUnitWeapon(u, 1)
 		local integer weaponId
 		local integer keySpell = StringHash("spell" + I2S(handIndex))
 		local integer spellId = 0
-		if weapon != null then
+		// Two handed weapon fix (katana)
+		if handIndex == 2 and LoadBoolean(Hash, GetItemTypeId(weaponInMainHand), KeyTwoHanded) then
+			set weaponId = GetItemTypeId(weaponInMainHand)
+			set spellId = LoadInteger(Hash, weaponId, 0)
+		elseif weapon != null then
 			set weaponId = GetItemTypeId(weapon)
 			set spellId = LoadInteger(Hash, weaponId, keySpell)
 		endif
+		set weaponInMainHand = null
 		set weapon = null
 		return spellId
 	endfunction
@@ -238,6 +244,10 @@ library Weapon initializer init requires MapConstants
 		local integer keySpell = StringHash("spell" + I2S(handIndex))
 		local string name = "Crook"
 		local item exceptWeapon = null
+		// Fix permament base damage change bug when current hand is 2?
+		if handIndex == 2 and prevWeapon == weapon then
+			call UnitSwitchHand(u, 1)
+		endif
 		// Cancel when trying to equip a two-handed weapon as secondary
 		if handIndex == 2 and LoadBoolean(Hash, GetItemTypeId(weapon), KeyTwoHanded) then
 			return
@@ -257,6 +267,11 @@ library Weapon initializer init requires MapConstants
 			call UnitRemoveAbility(u, LoadInteger(Hash, weaponId, keyAttachment))
 			call UnitRemoveAbility(u, LoadInteger(Hash, weaponId, keySpell))
 			call SetItemDroppable(prevWeapon, true)
+		endif
+		// Unequip if trying to equip weapon from other hand (prevent wielding the same weapon in both hands)
+		set exceptWeapon = GetUnitWeapon(u, 3 - handIndex)
+		if weapon == exceptWeapon then
+			call UnitEquipWeaponIndex(u, exceptWeapon, 3 - handIndex)
 		endif
 		// Update unit stats if hands match
 		if GetUnitHandIndex(u) == handIndex then

@@ -1,4 +1,4 @@
-library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
+library HOTS initializer Init requires MapConstants, Utils, TextTag, Spawner, Projectile
 
 	globals
 		player PLAYER_VILLAGE = Player(10) // Number 11
@@ -13,6 +13,8 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		integer ABILITY_DISARM = 'A00K'
 		integer ABILITY_GLOW_LEFT = 'A01D'
 		integer ABILITY_GLOW_RIGHT = 'A01G'
+
+		real INT_XP_SCALE = 0.08
 
 		// TODO(FM): deprecate...
 		integer ATTR_Q = 0
@@ -37,6 +39,9 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 
 		boolexpr FILTER_LIVING_WORMS
 		boolexpr FILTER_WOLF_UNSPAWNABLE
+
+		// When adding bounty gold (real value) store remainder lost after rounding to integer
+		real leftoverReward = 0.0
 	endglobals
 
 	private function filterLivingWorms takes nothing returns boolean
@@ -55,16 +60,6 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		set u = null
 		set owner = null
 		return result
-	endfunction
-
-	private function init takes nothing returns nothing
-		set PROJECTILE_DAGGER = InitProjectile("Abilities\\Spells\\NightElf\\shadowstrike\\ShadowStrikeMissile.mdl", 60, 1125, 1125, 40, Combat_IN_RANGE_ENEMY_ATTACKABLE, 1)
-		set DASH_KATANA = InitDash(600, 1300, 60, Combat_IN_RANGE_ENEMY_ATTACKABLE, 1)
-		set PROJECTILE_AXE = InitProjectile("Abilities\\Weapons\\RexxarMissile\\RexxarMissile.mdl", 50, 1, 2, 90, Combat_IN_RANGE_ENEMY_ATTACKABLE, 999)
-		set Projectile_TRIGGER_UPDATE_EVENT[PROJECTILE_AXE] = true
-		set FILTER_LIVING_WORMS = Condition(function filterLivingWorms)
-		set FILTER_WOLF_UNSPAWNABLE = Condition(function filterWolfUnspawnable)
-		set PROJECTILE_HUNGER= InitProjectile("Abilities\\Spells\\Undead\\DeathCoil\\DeathCoilMissile.mdl", 30, 1050, 700, 35, Combat_IN_RANGE_ENEMY_ATTACKABLE, 1)
 	endfunction
 
 	// Worm API
@@ -169,10 +164,15 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		set udg_Player_Thirst[GetConvertedPlayerId(GetOwningPlayer(u))] = 0.00
 	endfunction
 
-	function CrookAddXP takes unit u, integer xp returns texttag
+	function CrookAddXP takes unit u, integer xp, boolean applyPlayerMultiplier returns texttag
 		local texttag tt
+		local real intMultiplier = 1.0 + INT_XP_SCALE * GetPlayerAttr(GetOwningPlayer(u), ATTR_R)
+		local real playerMultiplier = 1.0
+		if applyPlayerMultiplier then
+			set playerMultiplier = GetPlayerCountMultiplier()
+		endif
 		// Filatelistyka XP scaling
-		set xp = xp + R2IR(xp * 0.08 * GetPlayerAttr(GetOwningPlayer(u), ATTR_R))
+		set xp = R2IR(xp * playerMultiplier * intMultiplier)
 		call FlashEffectTarget("Abilities\\Spells\\Human\\SpellSteal\\SpellStealTarget.mdl", u, "overhead")
 		if not IsUnitType(u, UNIT_TYPE_HERO) then
 			return null
@@ -185,12 +185,23 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		return tt
 	endfunction
 
-	function CrookAddGold takes unit u, integer gold, boolean makeSound returns nothing
+	function CrookAddGold takes unit u, integer gold, boolean showEyeCandy returns nothing
 		local texttag tt = CreateTextTagUnitColor("+" + I2S(gold), u, 0, 10, TextTag_COLOR_GOLD)
 		call SetTextTagVelocityBJ(tt, 64.0, 90.0)
 		call SetTextTagFadeSpan(tt, 1.0, 1.5)
 		call AdjustPlayerStateBJ(gold, GetOwningPlayer(u), PLAYER_STATE_RESOURCE_GOLD)
-		call UnitMakeSound(u, "Abilities\\Spells\\Items\\ResourceItems\\ReceiveGold.wav")
+		if showEyeCandy then
+			call FlashEffectTarget("UI\\Feedback\\GoldCredit\\GoldCredit.mdl", u, "origin")
+			call UnitMakeSound(u, "Abilities\\Spells\\Items\\ResourceItems\\ReceiveGold.wav")
+		endif
+	endfunction
+
+	function CrookAddBountyGold takes unit u, real bountyGold returns nothing
+		local real gold = bountyGold * GetPlayerCountMultiplier() + leftoverReward
+		local integer reward = R2IR(gold)
+		set leftoverReward = gold - I2R(reward)
+		call BJDebugMsg("Gold: " + R2SW(gold, 2, 2) + ", reward: " + I2S(reward) + ", leftover: " + R2SW(leftoverReward, 2, 2))
+		call CrookAddGold(u, reward, false)
 	endfunction
 
 	function GetSpellDamage takes unit u returns real
@@ -238,7 +249,9 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		local integer wormType = UNIT_WORM
 		local integer i = GetUnitLevel(rock)
 		local integer count = 0
-		local integer level = GetRandomInt(1, 10)
+		local integer minLevel = 1
+		local integer maxLevel = 10
+		local integer level
 		local location loc
 		if not InteractUnit(rock) then
 			return 0
@@ -248,12 +261,14 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		endif
 		if RectContainsUnit(gg_rct_Jungle, rock) then
 			set wormType = UNIT_GRUBBY
-			set level = GetRandomInt(7, 14)
+			set minLevel = 7
+			set maxLevel = 14
 		endif
 		loop
 			exitwhen i == 0
 			if GetRNG(chance) then
 				set count = count + 1
+				set level = GetRandomInt(minLevel, maxLevel)
 				set loc = PolarProjectionXY(GetUnitX(rock), GetUnitY(rock), GetRandomReal(8, 24), GetRandomDirectionDeg())
 				call SetUnitLvl(CreateUnitAtLoc(PLAYER_WORMS, wormType, loc, GetRandomDirectionDeg()), level)
 				call RemoveLocation(loc)
@@ -272,6 +287,8 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		if p != GetLocalPlayer() then
 			return
 		endif
+		call StopMusic(false)
+    	call ClearMapMusic()
 		if udg_Boss != null then
 			call PlayMusic(gg_snd_WeHaveToDefeatIt)
 		elseif (RectContainsUnit(gg_rct_Jungle, udg_Crook[GetConvertedPlayerId(p)]) or forced == gg_snd_jungleloq) and skipped != gg_snd_jungleloq then
@@ -320,9 +337,51 @@ library HOTS initializer init requires Utils, TextTag, Spawner, Projectile
 		call ClearDamageTags()
 	endfunction
 
+	//////////
+	// INIT //
+	//////////
+
+	public function HungerTriggerActions takes nothing returns nothing
+		local integer i = 0
+		local unit crook
+		loop
+			exitwhen i == udg_PlayerCount
+			set crook = udg_Crook[i + 1]
+			if not IsUnitPaused(crook) then
+				call CrookAddHunger(crook, -1)
+			endif
+			set i = i + 1
+		endloop
+		set crook = null
+	endfunction
+
+	private function DelayedInitTriggerActions takes nothing returns nothing
+		local trigger hungerTrigger = CreateTrigger()
+		// Crook hunger loop
+		call TriggerRegisterTimerEventPeriodic(hungerTrigger, 12.00 + 3.0 * udg_PlayerCount)
+    	call TriggerAddAction(hungerTrigger, function HungerTriggerActions)
+	endfunction
+
+	private function Init takes nothing returns nothing
+		local trigger delayedInitTrigger = CreateTrigger()
+		set PROJECTILE_DAGGER = InitProjectile("Abilities\\Spells\\NightElf\\shadowstrike\\ShadowStrikeMissile.mdl", 60, 1125, 1125, 40, Combat_IN_RANGE_ENEMY_ATTACKABLE, 1)
+		set DASH_KATANA = InitDash(600, 1300, 60, Combat_IN_RANGE_ENEMY_ATTACKABLE, 1)
+		set PROJECTILE_AXE = InitProjectile("Abilities\\Weapons\\RexxarMissile\\RexxarMissile.mdl", 50, 1, 2, 90, Combat_IN_RANGE_ENEMY_ATTACKABLE, 999)
+		set Projectile_TRIGGER_UPDATE_EVENT[PROJECTILE_AXE] = true
+		set FILTER_LIVING_WORMS = Condition(function filterLivingWorms)
+		set FILTER_WOLF_UNSPAWNABLE = Condition(function filterWolfUnspawnable)
+		set PROJECTILE_HUNGER= InitProjectile("Abilities\\Spells\\Undead\\DeathCoil\\DeathCoilMissile.mdl", 30, 1050, 700, 35, Combat_IN_RANGE_ENEMY_ATTACKABLE, 1)
+
+		// Delayed init trigger
+		call TriggerRegisterTimerEventSingle(delayedInitTrigger, 0.00)
+		call TriggerAddAction(delayedInitTrigger, function DelayedInitTriggerActions)
+	endfunction
+
 	/////////////////////
 	// TIMER CALLBACKS //
 	/////////////////////
+
+	// TODO(FM): delete this crap
 
 	public function Lantern_func takes nothing returns nothing
 		local integer keyName = StringHash("lantern")

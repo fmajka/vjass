@@ -17,6 +17,8 @@ library Spawner initializer init
 		public integer KeyBL = StringHash("bl")
 		public integer KeyScale = StringHash("scale")
 		public integer KeyScaleL = StringHash("scalel")
+		public integer KEY_BOUNTY = StringHash("bounty")
+		public integer KEY_BOUNTY_L = StringHash("bountyl")
 
 		public real damageMultiplier = 1.0
 		public real hpMultiplier = 1.0
@@ -50,6 +52,11 @@ library Spawner initializer init
 		call SaveReal(Hash, id, KeyScaleL, scaleL)
 	endfunction
 
+	public function DefineUnitBounty takes integer id, real bounty, real bountyL returns nothing
+		call SaveReal(Hash, id, KEY_BOUNTY, bounty)
+		call SaveReal(Hash, id, KEY_BOUNTY_L, bountyL)
+	endfunction
+
 	function SetUnitLvl takes unit u, integer lvl returns unit
 		local real percentHp = GetUnitLifePercent(u)
 		local integer id = GetUnitTypeId(u)
@@ -81,6 +88,19 @@ library Spawner initializer init
 		return LoadInteger(Hash, GetHandleId(u), KeyLevel)
 	endfunction
 
+	function GetUnitBounty takes unit u returns real
+		local integer lvl = GetUnitLvl(u)
+		local integer typeId = GetUnitTypeId(u)
+		local real bounty
+		local real bountyPerLevel
+		if lvl == 0 then
+			return 0.0
+		endif
+		set bounty = LoadReal(Hash, typeId, KEY_BOUNTY)
+		set bountyPerLevel = LoadReal(Hash, typeId, KEY_BOUNTY_L)
+		return bounty + lvl * bountyPerLevel
+	endfunction
+
 	private function init takes nothing returns nothing
 		set COND_EXP_ELIGIBLE = Condition(function filterExpEligible)
 
@@ -95,6 +115,7 @@ library Spawner initializer init
 		call DefineUnitMaxHP('n007', 30, 6)
 		call DefineUnitScale('n007', 0.36, 0.02)
 		call DefineUnitColor('n007', 100, 100, 100, 0, -3, 0)
+		call DefineUnitBounty('n007', 1.0, 0.15)
 
 		// Grubby...
 		call DefineUnitBaseDamage('h009', 6, 1.5)
